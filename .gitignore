@@ -1,0 +1,8 @@
+node_modules/
+brag-output/
+.DS_Store
+.claude/
+.env
+.env.*
+/TheFourthBoon.html
+.impeccable/

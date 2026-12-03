@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Fourth Boon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,400&family=Inter:wght@300;400&display=swap">
+<style>
+  :root { --ink: #efe6d6; --dim: rgba(239,230,214,.55); --gold: #e9b872; --cold: #9cc8ff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: var(--ink); font-family: Inter, system-ui, sans-serif; }
+  canvas { display: block; width: 100vw; height: 100vh; transition: filter .4s; }
+  .layer { position: fixed; inset: 0; pointer-events: none; }
+  #fade { background: #000; opacity: 1; transition: opacity 2s ease; }
+  #vignette { opacity: 0; transition: opacity .3s; }
+  #card { display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity 1.6s ease; text-align: center; }
+  #card h1 { font: 300 clamp(36px, 6vw, 72px)/1 'Cormorant Garamond', serif; letter-spacing: .35em; margin: 0 0 18px; padding-left: .35em; }
+  #card p { font: italic 400 clamp(16px, 2vw, 22px) 'Cormorant Garamond', serif; letter-spacing: .2em; color: var(--dim); margin: 0; }
+  #subs { top: auto; bottom: 9vh; text-align: center; padding: 0 16px; opacity: 0; }
+  #subs .sa { font: italic 400 clamp(17px, 2vw, 24px)/1.4 'Cormorant Garamond', serif; color: var(--gold); margin-bottom: 6px; }
+  #subs .en { font: 400 clamp(18px, 2.1vw, 26px)/1.4 'Cormorant Garamond', serif; max-width: 980px; margin: 0 auto; text-shadow: 0 1px 12px #000, 0 0 3px #000; }
+  #crosshair { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: rgba(255,255,255,.55); pointer-events: none; transition: all .15s; }
+  #crosshair.on { width: 10px; height: 10px; margin: -5px; background: none; border: 1px solid rgba(255,255,255,.8); }
+  #hint { position: fixed; left: 50%; top: 22px; transform: translateX(-50%); font: 300 13px Inter; letter-spacing: .02em; color: var(--dim); white-space: nowrap; transition: opacity 2s; pointer-events: none; }
+  #hint b { color: var(--ink); font-weight: 400; }
+  #inst { position: fixed; left: 22px; top: 56px; font: 300 12.5px/1.7 Inter; letter-spacing: .04em; color: var(--dim); display: none; min-width: 230px; padding: 12px 14px; background: rgba(0,0,0,.35); border-left: 1px solid rgba(255,255,255,.15); }
+  #inst .v { color: var(--ink); float: right; margin-left: 18px; }
+  #inst .bar { height: 2px; background: rgba(255,255,255,.12); margin: 6px 0 2px; }
+  #inst .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--cold), #ff7a30); }
+  .panel { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(4,4,4,.82); backdrop-filter: blur(6px); pointer-events: auto; }
+  .panel.open { display: flex; }
+  .sheet { width: min(760px, calc(100vw - 32px)); max-height: 84vh; overflow: auto; font: 400 18px/1.55 'Cormorant Garamond', serif; padding: 8px 4px; }
+  .sheet h2 { font: 300 14px Inter; letter-spacing: .35em; color: var(--dim); margin: 26px 0 10px; text-transform: uppercase; }
+  .sheet h2:first-child { margin-top: 0; }
+  .sheet .page { border-left: 1px solid var(--gold); padding-left: 14px; margin: 10px 0; }
+  .sheet .scar { color: #e8a08a; margin: 6px 0; }
+  .sheet .keys { font: 300 13px/2 Inter; color: var(--dim); }
+  .sheet .keys b { color: var(--ink); font-weight: 400; display: inline-block; min-width: 92px; }
+  #menu { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 12vh; pointer-events: auto; opacity: 0; transition: opacity 2.5s; text-align: center; background: linear-gradient(transparent 45%, rgba(0,0,0,.75)); }
+  #menu.show { opacity: 1; }
+  #menu h1 { font: 300 clamp(40px, 7vw, 92px)/1 'Cormorant Garamond', serif; letter-spacing: .28em; padding-left: .28em; margin: 0; text-shadow: 0 0 40px rgba(0,0,0,.7); }
+  #menu .tag { font: italic 400 clamp(16px, 2vw, 22px) 'Cormorant Garamond', serif; color: var(--dim); letter-spacing: .04em; margin: 16px 0 40px; }
+  #menu ul { list-style: none; padding: 0; margin: 0; }
+  #menu li { font: 300 15px Inter; letter-spacing: .4em; text-transform: uppercase; padding: 9px 22px; color: var(--dim); cursor: pointer; transition: color .2s; }
+  #menu li.sel { color: var(--ink); }
+  #menu li.sel::before { content: '— '; } #menu li.sel::after { content: ' —'; }
+  #menu .foot { font: 300 12px Inter; color: rgba(239,230,214,.35); margin-top: 30px; letter-spacing: .08em; }
+  #credits { display: flex; align-items: center; justify-content: center; text-align: center; white-space: pre-line; font: 400 20px/1.8 'Cormorant Garamond', serif; opacity: 0; transition: opacity 2s; }
+  #loading { display: flex; align-items: center; justify-content: center; font: 300 13px Inter; letter-spacing: .4em; color: var(--dim); }
+  @media (max-width: 700px) { #hint { display: none; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<div id="vignette" class="layer"></div>
+<div id="crosshair" style="display:none"></div>
+<div id="subs" class="layer"><div class="sa"></div><div class="en"></div></div>
+<div id="card" class="layer"><h1></h1><p></p></div>
+<div id="hint"></div>
+<div id="inst"></div>
+<div id="credits" class="layer"></div>
+<div id="menu" class="layer">
+  <h1>THE FOURTH BOON</h1>
+  <div class="tag">Nothing is free. Someone always pays.</div>
+  <ul></ul>
+  <div class="foot">↑ ↓ to choose · Enter to begin · keyboard only is fine</div>
+</div>
+<div id="ledger" class="panel"><div class="sheet"></div></div>
+<div id="fade" class="layer"></div>
+<div id="loading" class="layer">DESCENDING</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

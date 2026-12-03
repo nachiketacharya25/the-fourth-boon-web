@@ -1,0 +1,13 @@
+{
+  "name": "the-fourth-boon-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build-single.mjs",
+    "test": "node test/thermal.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0",
+    "three": "0.170.0"
+  }
+}
